@@ -38,7 +38,7 @@ class ExtraGibbsModel(Model):
     '''
     energy = GM = property(lambda self: self.ast + v.GE)
     formulaenergy = G = property(lambda self: (self.ast + v.GE) * self._site_ratio_normalization)
-    orderingContribution = OCM = property(lambda self: self.models['ord'])
+    orderingContribution = OCM = property(lambda self: self.ast - self.ast.xreplace(self.disordering_substitutions))
 
 class GeneralThermodynamics:
     '''

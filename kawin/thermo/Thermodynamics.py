@@ -7,7 +7,7 @@ from tinydb import where
 from pycalphad import Workspace, Model, Database, calculate, variables as v
 from pycalphad.codegen.phase_record_factory import PhaseRecordFactory
 from pycalphad.core.composition_set import CompositionSet
-from pycalphad.core.utils import extract_parameters
+from pycalphad.core.utils import extract_parameters, get_state_variables
 
 from kawin.thermo.utils import _process_xT_arrays, _getMatrixPhase, _getPrecipitatePhase, _process_x
 from kawin.thermo.LocalEquilibrium import local_equilibrium
@@ -64,7 +64,8 @@ class GeneralThermodynamics:
         If None, then parameters are fixed
     '''
     gOffset = 1      #Small value to add to precipitate phase for when order/disorder models are used
-    stateVariables = sorted([v.GE, v.N, v.P, v.T], key=str)
+    # The state variables of the energy functions: GE, P and T, and N in a pycalphad that takes it as one
+    stateVariables = sorted(get_state_variables(conds=[v.GE, v.N, v.P, v.T]), key=str)
 
     def __init__(self, database, elements, phases, drivingForceMethod = 'tangent', parameters = None):
         if isinstance(database, str):
@@ -298,7 +299,7 @@ class GeneralThermodynamics:
 
         mobility : dict
             Dictionary of functions for each element (including reference)
-            Each function takes in (v.GE, v.N, v.P, v.T, site fractions) and returns mobility
+            Each function takes in (stateVariables, site fractions) and returns mobility
 
         Optional - only required for multicomponent systems where
             mobility terms are not defined in the TDB database
@@ -317,7 +318,7 @@ class GeneralThermodynamics:
 
         diffusivity : dict
             Dictionary of functions for each element (including reference)
-            Each function takes in (v.GE, v.N, v.P, v.T, site fractions) and returns diffusivity
+            Each function takes in (stateVariables, site fractions) and returns diffusivity
 
         Optional - only required for multicomponent systems where
             diffusivity terms are not defined in the TDB database
@@ -1097,7 +1098,7 @@ class GeneralThermodynamics:
         idx = np.argmax(diff)
 
         prec_cs = CompositionSet(self.phase_records[precPhase])
-        state_variables = np.array([state_cond[v.GE], state_cond[v.N], state_cond[v.P], state_cond[v.T]], dtype=np.float64)
+        state_variables = np.array([state_cond[sv] for sv in self.phase_records.state_variables], dtype=np.float64)
         y = np.array(y[idx][:prec_cs.phase_record.phase_dof], dtype=np.float64)
         prec_cs.update(y, 1, state_variables)
 

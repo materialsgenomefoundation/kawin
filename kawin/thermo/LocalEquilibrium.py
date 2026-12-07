@@ -35,11 +35,8 @@ def local_equilibrium(dbf, comps, phases, conds, models, phase_records, composit
     cur_conds = {str(k): float(v) for k, v in conds.items()}
     cur_conds = {k: v for k, v in conds.items()}
 
-    # State variables are in alphabetical order
-    if v.GE in cur_conds:
-        state_variables = np.array([cur_conds[v.GE], cur_conds[v.N], cur_conds[v.P], cur_conds[v.T]], dtype=np.float64)
-    else:
-        state_variables = np.array([0, cur_conds[v.N], cur_conds[v.P], cur_conds[v.T]], dtype=np.float64)
+    # The state variables that the functions of the phase records take (N is not one of them), in their order
+    state_variables = np.array([cur_conds.get(sv, 0) for sv in phase_records.state_variables], dtype=np.float64)
     if composition_sets is None:
         # Note: filter_phases() not called, so all specified phases must be valid
         composition_sets = []

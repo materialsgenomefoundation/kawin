@@ -123,14 +123,12 @@ def calc_mob_differences(data : NonEquilibriumMobilityData, parameters : np.ndar
     for p in data.phases:
         data.phase_records[p].parameters[:] = np.asarray(param_values, dtype=np.float64)
 
-    state_variables = sorted([v.T, v.P, v.N, v.GE], key=str)
+    # The state variables of the phase records (v.GE, v.P and v.T, and v.N in a pycalphad that takes it as one)
+    state_variables = data.phase_records[data.phases[0]].state_variables
     for i in range(len(data.values)):
         #Internal degrees of freedom (we include v.GE here to be compatible with kawin)
-        dof = np.zeros(4 + len(data.mob_models[data.phases[0]].site_fractions))
-        dof[state_variables.index(v.T)] = data.T[i]
-        dof[state_variables.index(v.P)] = data.P[i]
-        dof[state_variables.index(v.N)] = 1
-        dof[4:] = data.points[i]
+        state = {v.T: data.T[i], v.P: data.P[i], v.N: 1}
+        dof = np.array([state.get(sv, 0) for sv in state_variables] + list(data.points[i]), dtype=np.float64)
         value = data.values[i]
 
         #NOTE: for tracer diffusivity and prefactor, we multiply by the sign of the value

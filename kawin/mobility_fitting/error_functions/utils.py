@@ -1,6 +1,6 @@
 from pycalphad import Model, variables as v
 from pycalphad.codegen.phase_record_factory import PhaseRecordFactory
-from pycalphad.core.utils import extract_parameters
+from pycalphad.core.utils import extract_parameters, get_state_variables
 
 from kawin.thermo.Mobility import MobilityModel
 
@@ -28,11 +28,11 @@ def build_model(db, elements, phase, parameters, diffusing_species):
     #Include v.GE to be compatible with kawin
     #TODO: this may not be necessary since v.GE is only added if the model
     #      is built in the GeneralThermodynamics module
-    model[phase].state_variables = sorted([v.T, v.P, v.N, v.GE], key=str)
+    model[phase].state_variables = sorted(get_state_variables(conds=[v.T, v.P, v.N, v.GE]), key=str)
     prf = PhaseRecordFactory(db, elements, model[phase].state_variables, model, parameters=parameters)
     
     mob_model = {phase: MobilityModel(db, elements, phase, parameters=param_keys)}
-    mob_model[phase].state_variables = sorted([v.T, v.P, v.N, v.GE], key=str)
+    mob_model[phase].state_variables = sorted(get_state_variables(conds=[v.T, v.P, v.N, v.GE]), key=str)
     mob_model[phase].set_diffusing_species(db, diffusing_species)
     mob_prf = PhaseRecordFactory(db, elements, mob_model[phase].state_variables, mob_model, parameters=parameters)
 

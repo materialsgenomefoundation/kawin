@@ -893,8 +893,7 @@ class GeneralThermodynamics:
         if any(np.isnan(prec_eq_results.chemical_potentials)):
             return None, None
         
-        # NOTE: we assum that v.GE is the first state variable in alphabetical order
-        dg = prec_eq_results.x[0]
+        dg = prec_cs[0].dof[prec_cs[0].phase_record.state_variables.index(v.GE)]
         xb = np.array(prec_cs[0].X)
 
         #Check if precipitate composition at equilibrium is the matrix composition

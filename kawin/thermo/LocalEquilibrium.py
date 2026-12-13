@@ -1,5 +1,6 @@
-from pycalphad.core.solver import Solver
 from pycalphad.core.composition_set import CompositionSet
+from pycalphad.core.condition_rows import equilibrium_problem
+from pycalphad.core.minimizer import local_equilibrium as pycalphad_local_equilibrium
 from pycalphad import calculate, variables as v
 import numpy as np
 
@@ -29,7 +30,8 @@ def local_equilibrium(dbf, comps, phases, conds, models, phase_records, composit
 
     Returns
     -------
-    Dataset containing free energy and chemical potential
+    pycalphad Equilibrium (convergence, chemical potentials and stable composition sets), and the list of composition
+    sets, which keeps only the stable composition sets
     '''
     # Broadcasting conditions not supported
     cur_conds = {str(k): float(v) for k, v in conds.items()}
@@ -78,7 +80,6 @@ def local_equilibrium(dbf, comps, phases, conds, models, phase_records, composit
 
 
     # Calculate a local equilibrium for the specified phases
-    solver = Solver()
-    #print('initial', composition_sets)
-    result = solver.solve(composition_sets, cur_conds)
+    result = pycalphad_local_equilibrium(composition_sets, equilibrium_problem(cur_conds, composition_sets[0].phase_record))
+    composition_sets[:] = result.composition_sets
     return result, composition_sets

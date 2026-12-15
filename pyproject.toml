@@ -29,7 +29,7 @@ dependencies = [
     "matplotlib>=3.3",
     "numpy>=2.0",
     "pycalphad>=0.12.1",
-    "espei",
+    "espei>=0.10",
     "scipy",
     "setuptools_scm[toml]>=8.0",
 ]

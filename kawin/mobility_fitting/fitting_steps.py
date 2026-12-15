@@ -77,8 +77,8 @@ class StepD0(FittingStep):
         # Construct flattened list of site fractions corresponding to the ravelled data (from shift_reference_state)
         site_fractions = []
         for ds in data:
-            for _ in ds['conditions']['T']:
-                sf = build_sitefractions(phase_name, ds['solver']['sublattice_configurations'], ds['solver'].get('sublattice_occupancies', np.ones((len(ds['solver']['sublattice_configurations']), len(ds['solver']['sublattice_configurations'][0])), dtype=np.float64)))
+            for _ in np.atleast_1d(ds['conditions']['T']):
+                sf = build_sitefractions(phase_name, ds['solver']['sublattice_configurations'], ds['solver']['sublattice_occupancies'])
                 site_fractions.append(sf)
         site_fractions = list(itertools.chain(*site_fractions))
 

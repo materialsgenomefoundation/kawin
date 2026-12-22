@@ -3,6 +3,7 @@ from tinydb import where
 from tinydb.storages import MemoryStorage
 
 from pycalphad import Database, variables as v
+from espei.datasets import validate_dataset
 from espei.utils import PickleableTinyDB
 
 from kawin.mobility_fitting import generate_mobility, MobilityTemplate, EquilibriumSiteFractionGenerator
@@ -26,7 +27,7 @@ def test_espei_mobility_generation():
 
     with PickleableTinyDB(storage=MemoryStorage) as datasets_db:
         for ds in CuNi_datasets:
-            datasets_db.insert(ds)
+            datasets_db.insert(validate_dataset(ds).model_dump(exclude_unset=True))
 
         aicc = {'FCC_A1': {'TRACER_Q_CU': 2, 'TRACER_D0_CU': 2}}
         dbf = generate_mobility(phase_models, datasets_db, aicc_penalty_factor=aicc)
@@ -60,7 +61,7 @@ def test_espei_mobility_generation_from_tracer_diff():
 
     with PickleableTinyDB(storage=MemoryStorage) as datasets_db:
         for ds in Cu_tracer_diff_datasets:
-            datasets_db.insert(ds)
+            datasets_db.insert(validate_dataset(ds).model_dump(exclude_unset=True))
 
         dbf = generate_mobility(phase_models, datasets_db, fit_to_tracer=True)
         #print(dbf.to_string(fmt='tdb'))
@@ -98,7 +99,7 @@ def test_manual_mobility_generation():
 
     with PickleableTinyDB(storage=MemoryStorage) as datasets_db:
         for ds in CuNi_datasets:
-            datasets_db.insert(ds)
+            datasets_db.insert(validate_dataset(ds).model_dump(exclude_unset=True))
 
         # Fit prefactor parameters to data
         d_data = grab_tracer_datasets(datasets_db, 'D0', phase, ['CU', 'NI', 'VA'], diffusing_species)
@@ -202,7 +203,7 @@ def test_database_variable_utilities():
 
     with PickleableTinyDB(storage=MemoryStorage) as datasets_db:
         for ds in CuNi_datasets:
-            datasets_db.insert(ds)
+            datasets_db.insert(validate_dataset(ds).model_dump(exclude_unset=True))
 
         aicc = {'FCC_A1': {'TRACER_Q_CU': 2, 'TRACER_D0_CU': 2}}
         dbf = generate_mobility(phase_models, datasets_db, aicc_penalty_factor=aicc)

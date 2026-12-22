@@ -3,7 +3,7 @@ import numpy as np
 from pycalphad import Model, variables as v
 from pycalphad.core.utils import wrap_symbol, extract_parameters
 from pycalphad.io.tdb import get_supported_variables
-from symengine import exp, Symbol, Add
+from symengine import exp, Symbol
 from kawin.thermo.FreeEnergyHessian import partialdMudX, dMudX
 
 #List of interstitial elements
@@ -246,7 +246,6 @@ class MobilityModel(Model):
                     rk = self.redlich_kister_sum(phase, param_search, param_query)
                     self.mob_models[p[1]][c.name] += rk
 
-        self.checkOrderingContribution(dbe)
         for c in self.diffusing_species:
             if c.name != 'VA':
                 #In thermo-calc, the mobility model is defined as exp(sum(MF)/RT) * exp(sum(MQ)/RT) / RT
@@ -265,97 +264,6 @@ class MobilityModel(Model):
                 setattr(self, 'DQ_'+str(c.name).upper(), dqsum)
 
         return mob, diff
-
-    def checkOrderingContribution(self, dbe):
-        '''
-        Checks if phase is an ordered part of a order-disorder model
-
-        The ordered part of the phase double counts the disordered contribution, so the model is
-        G = G_dis + G_ord(y) - G_ord(y=x)
-
-        This is straight up copied from Model.atomic_ordering_energy in pycalphad with
-          the minor difference that we replace the symbols in mob and diff
-        '''
-        phase = dbe.phases[self.phase_name]
-        ordered_phase_name = phase.model_hints.get('ordered_phase', None)
-        disordered_phase_name = phase.model_hints.get('disordered_phase', None)
-
-        #If not order-disorder model, then return as unchanged
-        if phase.name != ordered_phase_name:
-            return
-
-        ordered_phase = dbe.phases[ordered_phase_name]
-        constituents = [sorted(set(c).intersection(self.components)) for c in ordered_phase.constituents]
-        disordered_phase = dbe.phases[disordered_phase_name]
-        disordered_model = self.__class__(dbe, sorted(self.components), disordered_phase_name)
-
-        #If diffusing species are different, then set diffusing species for disordered model
-        if set(self.components).symmetric_difference(self.diffusing_species) != 0:
-            disordered_model.set_diffusing_species(dbe, self.diffusing_species)
-
-        disordered_subl_constituents = disordered_phase.constituents[0]
-        ordered_constituents = ordered_phase.constituents
-        substitutional_sublattice_idxs = []
-        for idx, subl_constituents in enumerate(ordered_constituents):
-            if len(disordered_subl_constituents.symmetric_difference(subl_constituents)) == 0:
-                substitutional_sublattice_idxs.append(idx)
-
-        num_substitutional_sublattice_idxs = len(substitutional_sublattice_idxs)
-        num_ordered_interstitial_subls = len(ordered_phase.sublattices) - num_substitutional_sublattice_idxs
-        num_disordered_interstitial_subls = len(disordered_phase.sublattices) - 1
-        if num_ordered_interstitial_subls != num_disordered_interstitial_subls:
-            raise ValueError(
-                f'Number of interstitial sublattices for the disordered phase '
-                f'({num_disordered_interstitial_subls}) and the ordered phase '
-                f'({num_ordered_interstitial_subls}) do not match. Got '
-                f'substitutional sublattice indices of {substitutional_sublattice_idxs}.'
-                )
-
-        for c in self.mob_models['MF']:
-            ordered_mobQ = Add(self.mob_models['MQ'][c])
-            ordered_mobF = Add(self.mob_models['MF'][c])
-            ordered_diffQ = Add(self.mob_models['DQ'][c])
-            ordered_diffF = Add(self.mob_models['DF'][c])
-
-            # Compute the molefraction_dict, which will map ordered phase site
-            # fractions to the quasi mole fractions representing the disordered state
-            molefraction_dict = {}
-            ordered_sitefracs = [x for x in ordered_mobQ.free_symbols if isinstance(x, v.SiteFraction)]
-            for sitefrac in ordered_sitefracs:
-                if sitefrac.sublattice_index in substitutional_sublattice_idxs:
-                    molefraction_dict[sitefrac] = \
-                        self._quasi_mole_fraction(sitefrac.species,
-                                                ordered_phase_name,
-                                                constituents,
-                                                ordered_phase.sublattices,
-                                                substitutional_sublattice_idxs,
-                                                )
-
-            # Compute the variable_rename_dict, which will map disordered phase site
-            # fractions to the quasi mole fractions representing the disordered state
-            variable_rename_dict = {}
-            disordered_sitefracs = [x for x in disordered_model.energy.free_symbols if isinstance(x, v.SiteFraction)]
-            for atom in disordered_sitefracs:
-                if atom.sublattice_index == 0:  # only the first sublattice is substitutional
-                    variable_rename_dict[atom] = \
-                        self._quasi_mole_fraction(atom.species,
-                                                ordered_phase_name,
-                                                constituents,
-                                                ordered_phase.sublattices,
-                                                substitutional_sublattice_idxs,
-                                                )
-
-                else:
-                    shifted_subl_index = atom.sublattice_index + num_substitutional_sublattice_idxs - 1
-                    variable_rename_dict[atom] = \
-                        v.SiteFraction(ordered_phase_name, shifted_subl_index, atom.species)
-
-            self.mob_models['MQ'][c] = self._partitioned_expr(disordered_model.mob_models['MQ'][c], ordered_mobQ, variable_rename_dict, molefraction_dict)
-            self.mob_models['MF'][c] = self._partitioned_expr(disordered_model.mob_models['MF'][c], ordered_mobF, variable_rename_dict, molefraction_dict)
-            self.mob_models['DQ'][c] = self._partitioned_expr(disordered_model.mob_models['DQ'][c], ordered_diffQ, variable_rename_dict, molefraction_dict)
-            self.mob_models['DF'][c] = self._partitioned_expr(disordered_model.mob_models['DF'][c], ordered_diffF, variable_rename_dict, molefraction_dict)
-
-        return
 
 def _get_mobility_arguments(cs_dof, parameters):
     param_keys, param_values = extract_parameters(parameters)

@@ -121,8 +121,7 @@ class EquilibriumSiteFractionGenerator(SiteFractionGenerator):
 
         # Compute local equilibrium (to avoid miscibility gaps)
         # Store site fractions
-        #    The first items of CompositionSet.dof are the state variables of the phase record (v.GE, v.P and v.T,
-        #    and v.N in a pycalphad that takes it as one)
+        #    The first items of CompositionSet.dof are the state variables of the phase record
         #    The order of the site fractions in CompositionSet.dof should correspond to the order in the pycalphad model
         results, comp_sets = local_equilibrium(self.dbf, comps, [phase], conditions, models, prf)
         sfg = {c:val for c,val in zip(prf[phase].variables, comp_sets[0].dof[prf[phase].num_statevars:])}

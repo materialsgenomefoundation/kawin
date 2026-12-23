@@ -65,7 +65,6 @@ class GeneralThermodynamics:
         If None, then parameters are fixed
     '''
     gOffset = 1      #Small value to add to precipitate phase for when order/disorder models are used
-    # The state variables of the energy functions: GE, P and T, and N in a pycalphad that takes it as one
     stateVariables = sorted(get_state_variables(conds=[v.GE, v.N, v.P, v.T]), key=str)
 
     def __init__(self, database, elements, phases, drivingForceMethod = 'tangent', parameters = None):

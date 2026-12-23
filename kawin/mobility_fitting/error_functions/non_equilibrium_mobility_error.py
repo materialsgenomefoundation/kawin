@@ -123,7 +123,6 @@ def calc_mob_differences(data : NonEquilibriumMobilityData, parameters : np.ndar
     for p in data.phases:
         data.phase_records[p].parameters[:] = np.asarray(param_values, dtype=np.float64)
 
-    # The state variables of the phase records (v.GE, v.P and v.T, and v.N in a pycalphad that takes it as one)
     state_variables = data.phase_records[data.phases[0]].state_variables
     for i in range(len(data.values)):
         #Internal degrees of freedom (we include v.GE here to be compatible with kawin)

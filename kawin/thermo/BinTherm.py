@@ -138,7 +138,7 @@ class BinaryThermodynamics (GeneralThermodynamics):
         gExtra += self.gOffset
 
         #Compute equilibrium at guess composition
-        cond = {v.X(self.elements[1]): self._guessComposition[precPhase], v.T: T, v.P: 101325, v.GE: gExtra}
+        cond = {v.X(self.elements[1]): self._guessComposition[precPhase], v.T: T, v.P: 101325, v.GE: gExtra, v.N: 1}
         phases, sub_models = self._setupSubModels(precPhase)
         wks = Workspace(self.db, self.elements, phases, cond, models=sub_models,
                         phase_record_factory = self.phase_records, calc_opts={'pdens': self.pDens})

@@ -31,7 +31,7 @@ def nucleationBarrier(volumeDrivingForce, precipitate : PrecipitateParameters, a
     Critical Gibbs free energy and radius at the nucleation barrier
     For bulk and dislocation nucleation
         Rcrit = 2*f*gamma / dG  (where f is the thermodynamic correction factor from the precipitate shape)
-        Gcrit = (4*pi/3)*gamma*Rcrit^2
+        Gcrit = (4*pi/3)*f*gamma*Rcrit^2
     For grain boundary, edge or corner nucleation, critical G and R is computed to in NucleationBarrierParameters to account for grain boundary energy
     '''
     volumeDrivingForce = np.atleast_1d(volumeDrivingForce)
@@ -42,9 +42,10 @@ def nucleationBarrier(volumeDrivingForce, precipitate : PrecipitateParameters, a
     Gcrit = np.zeros(volumeDrivingForce.shape)
 
     if not precipitate.nucleation.isGrainBoundaryNucleation:
-        RcritProposal = 2*precipitate.shapeFactor.description.thermoFactor(aspectRatio) * precipitate.gamma / volumeDrivingForce[indices]
+        effectiveGamma = (precipitate.shapeFactor.description.thermoFactor(aspectRatio) * precipitate.gamma * np.ones(volumeDrivingForce.shape))[indices]
+        RcritProposal = 2 * effectiveGamma / volumeDrivingForce[indices]
         Rcrit[indices] = np.amax([RcritProposal, Rmin[indices]], axis=0)
-        Gcrit[indices] = (4*np.pi/3) * precipitate.gamma * Rcrit[indices]**2
+        Gcrit[indices] = (4*np.pi/3) * effectiveGamma * Rcrit[indices]**2
 
     else:
         RcritProposal = precipitate.nucleation.Rcrit(volumeDrivingForce[indices])
@@ -53,17 +54,19 @@ def nucleationBarrier(volumeDrivingForce, precipitate : PrecipitateParameters, a
 
     return np.squeeze(Rcrit), np.squeeze(Gcrit)
 
-def zeldovich(T, Rcrit, precipitate : PrecipitateParameters):
+def zeldovich(T, Rcrit, precipitate : PrecipitateParameters, aspectRatio = 1):
     '''
     Zeldovich factor
-    Z = sqrt(3*fv/4*pi) * Vm * sqrt(gamma/kB*T) / (2*pi*Nv*Rcrit^2)
+    Z = sqrt(4*pi/(3*fv)) * Vm * sqrt(f*gamma/(kB*T)) / (2*pi*Nv*Rcrit^2)
+        (where fv is the volume factor of the nucleation site and f is the thermodynamic correction factor from the precipitate shape)
     '''
     T = np.atleast_1d(T)
     Rcrit = np.atleast_1d(Rcrit)
     indices = Rcrit != 0
 
     Z = np.zeros(Rcrit.shape)
-    Z[indices] = np.sqrt(3 * precipitate.nucleation.volumeFactor / (4 * np.pi)) * precipitate.volume.Vm * np.sqrt(precipitate.gamma / (BOLTZMANN_CONSTANT * T[indices]))
+    effectiveGamma = (precipitate.shapeFactor.description.thermoFactor(aspectRatio) * precipitate.gamma * np.ones(Rcrit.shape))[indices]
+    Z[indices] = np.sqrt(4 * np.pi / (3 * precipitate.nucleation.volumeFactor)) * precipitate.volume.Vm * np.sqrt(effectiveGamma / (BOLTZMANN_CONSTANT * T[indices]))
     Z[indices] /= (2 * np.pi * AVOGADROS_NUMBER * Rcrit[indices]**2)
     return np.squeeze(Z)
 
@@ -204,7 +207,7 @@ def computeSteadyStateNucleation(therm : GeneralThermodynamics, x, T, precipitat
     x, T = _process_xT_arrays(x, T, therm.numElements == 2)
     chemDGs, volDGs, betaComp = volumetricDrivingForce(therm, x, T, precipitate, aspectRatio = aspectRatio, removeCache = removeCache)
     Rcrit, Gcrit = nucleationBarrier(volDGs, precipitate, aspectRatio = aspectRatio)
-    Z = zeldovich(T, Rcrit, precipitate)
+    Z = zeldovich(T, Rcrit, precipitate, aspectRatio = aspectRatio)
     if betaFunc is None:
         betaFunc = betaBinary2 if therm.numElements == 2 else betaMulti
     beta = betaFunc(therm, x, T, Rcrit, matrix, precipitate, removeCache = removeCache)

@@ -439,7 +439,7 @@ class PrecipitateBase(GenericModel):
                 continue
 
             # Zeldovich factor
-            Z = nucfuncs.zeldovich(T, Rcrit, precParams)
+            Z = nucfuncs.zeldovich(T, Rcrit, precParams, aspectRatio)
 
             # Incubation time
             if self.temperatureParameters._isIsothermal:

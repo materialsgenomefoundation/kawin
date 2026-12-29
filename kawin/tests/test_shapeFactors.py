@@ -224,9 +224,13 @@ def test_RcritSearch():
     Rcrit = sf._findRcrit(RcritSphere, Rmax)
     assert_allclose(Rcrit, 1.149414e-9, rtol=1e-3)
 
-
-
-
-
-
-
+def test_cubic_aspect_ratio_one():
+    '''
+    A cube is not a sphere, so the factors at an aspect ratio of 1 are those of the cube
+    '''
+    sf = ShapeFactor('cubic', 1)
+    # Radius of the sphere with the same volume over side of the cube is (3/(4*pi))^(1/3)
+    assert np.size(sf.eqRadiusFactor(1e-9)) == 1 and np.size(sf.thermoFactor(1e-9)) == 1
+    assert_allclose(sf.eqRadiusFactor(1e-9), 0.6203505, rtol=1e-6)
+    # Surface area of a cube over that of the sphere with the same volume is (6/pi)^(1/3)
+    assert_allclose(sf.thermoFactor(1e-9), 1.2407010, rtol=1e-6)
